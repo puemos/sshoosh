@@ -1,0 +1,24 @@
+name: Update W46312 aircraft tracking
+on:
+  schedule:
+    - cron: '*/5 7-14 22 12 *'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch timestamped ADS-B reports
+        run: python3 scripts/update_family_flight.py
+      - name: Save updated data
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/public/family-flight/data.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Update W46312 position'
+            git pull --rebase
+            git push
+          fi
