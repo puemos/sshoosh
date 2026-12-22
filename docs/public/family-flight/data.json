@@ -1,0 +1,11 @@
+{
+  "flight_number": "W46312",
+  "flight_date": "2026-12-22",
+  "callsign": "WMT6312",
+  "origin": "MAD",
+  "destination": "MXP",
+  "checked_at": null,
+  "source": null,
+  "data_status": "no_signal",
+  "aircraft": null
+}
