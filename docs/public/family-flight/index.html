@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071322">
+  <meta name="description" content="A simple family flight tracker for Wizz Air Malta flight W46312 on 22 December 2026.">
+  <title>W46312 · Flight tracker for family</title>
+  <link rel="preconnect" href="https://api.github.com">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzxZYo63AiH+eTF6wP8O+0RF3s=" crossorigin="">
+  <style>
+    :root { color-scheme: dark; --bg:#081424; --surface:#112238; --surface-hi:#162941; --line:#2c4157; --text:#f7fbff; --sub:#afc2d5; --cyan:#81e7d8; --amber:#f8cc82; --soft:#19384a; }
+    *, *::before, *::after {box-sizing:border-box}
+    body {margin:0; min-height:100vh; background:radial-gradient(ellipse 75% 40% at 90% 0%, #14314d 0%, transparent 100%), var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    .shell { max-width:1100px; margin:auto; padding:24px 20px 56px; }
+    .header {display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:30px;}
+    .brand { display:flex; align-items:center; gap:10px; font-size:12px; font-weight:800; letter-spacing:.14em; color:var(--sub); text-transform:uppercase; }
+    .brand-mark {display:grid;place-items:center; width:36px;height:36px;border-radius:12px;background:var(--cyan);color:var(--bg);font-size:21px}
+    .date {font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;}
+    .eyebrow {color:var(--cyan);font-size:12px;letter-spacing:.13em;font-weight:800;text-transform:uppercase;margin-bottom:8px}
+    h1 {font-size:clamp(34px,6.6vw,64px);line-height:1.04;letter-spacing:-.05em;margin:0 0 7px;}
+    .lede {margin:0 0 26px;color:var(--sub);font-size:16px}
+    .route {background:linear-gradient(140deg,#142c42,#102338);border:1px solid var(--line);border-radius:24px;padding:26px 28px 24px;box-shadow:0 18px 50px #00000018;margin-bottom:18px}
+    .airline {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:26px;color:var(--sub);font-size:13px;font-weight:700}
+    .flight-pill {padding:7px 12px;border:1px solid #4b7282;color:#dbf9f4;background:#193e4c;border-radius:99px;white-space:nowrap;letter-spacing:.04em}
+    .route-row {display:grid;grid-template-columns:1fr minmax(95px,.55fr) 1fr;align-items:center;gap:8px}
+    .airport-code {font-size:clamp(43px,8vw,84px);font-weight:770;letter-spacing:-.07em;line-height:1}
+    .city {font-size:17px;font-weight:650;margin-top:8px}
+    .terminal {font-size:12px;color:var(--sub);margin-top:3px}
+    .destination {text-align:right}
+    .trackline {position:relative;display:flex;align-items:center;justify-content:center;height:35px;color:var(--cyan)}
+    .trackline::before {content:"";width:100%;height:2px;background:repeating-linear-gradient(90deg,#7ccbbd 0,#7ccbbd 7px,transparent 7px,transparent 15px);opacity:.7}
+    .track-plane {position:absolute;background:#142b40;padding:0 9px;font-size:23px}
+    .schedule {border-top:1px solid var(--line);margin-top:25px;padding-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .schedule span {display:block;font-size:12px;color:var(--sub);margin-bottom:2px}
+    .schedule strong {font-size:21px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .schedule div:last-child {text-align:right}
+    .columns {display:grid;grid-template-columns:minmax(0,1.3fr) minmax(275px,.7fr);gap:18px;align-items:stretch}
+    .panel {background:var(--surface);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+    .map-head {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:19px 21px 16px}
+    .section-label {font-size:15px;font-weight:800;letter-spacing:-.01em}
+    .map-caption {font-size:12px;color:var(--sub)}
+    #map {height:370px;background:linear-gradient(160deg,#10263b,#1d374a);position:relative;z-index:0}
+    .map-loading {position:absolute;inset:0;display:grid;place-items:center;color:#cad9e8;font-size:13px;pointer-events:none}
+    .leaflet-container {font:inherit !important}
+    .leaflet-control-attribution {font-size:9px !important}
+    .map-bottom {padding:11px 20px 14px;font-size:12px;color:var(--sub)}
+    .detail {padding:22px;display:flex;flex-direction:column;justify-content:space-between;min-height:445px}
+    .status-line {display:flex;align-items:center;gap:9px;color:var(--cyan);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+    .dot {width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 0 5px #81e7d815;flex:none}
+    .status-line.waiting {color:var(--amber)}
+    .status-line.offline {color:#b4c3d1}
+    .status-name {font-size:clamp(24px,3vw,31px);font-weight:750;line-height:1.15;letter-spacing:-.03em;margin:13px 0 9px}
+    .status-desc {font-size:14px;color:var(--sub);margin:0}
+    .numbers {display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:26px 0}
+    .metric {border:1px solid var(--line);background:#152a42;border-radius:14px;padding:14px 12px}
+    .metric small {display:block;color:var(--sub);font-size:12px;margin-bottom:5px}
+    .metric strong {display:block;font-size:23px;line-height:1.1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+    .updated {font-size:12px;color:var(--sub);padding-top:14px;border-top:1px solid var(--line);line-height:1.7}
+    .updated b {color:#f1f8fb;font-weight:650}
+    .refresh {border:1px solid var(--line);background:var(--surface-hi);border-radius:12px;color:var(--text);font:inherit;font-size:12px;font-weight:650;padding:8px 11px;cursor:pointer;white-space:nowrap}
+    .refresh:hover {border-color:#648e9a}
+    .reminder {display:flex;gap:12px;align-items:flex-start;background:#132a3b;border:1px solid #355264;color:#c5d6e4;border-radius:16px;padding:14px 17px;margin-top:18px;font-size:13px}
+    .reminder .icon {font-size:18px;line-height:1.2;color:var(--cyan)}
+    .footer {display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap;margin-top:20px;font-size:12px;color:#93a9bf}
+    .footer a {color:#c3e9ee;text-decoration:underline;text-underline-offset:2px}
+    .plane-icon {background:transparent;border:0}
+    .plane-disc {width:42px;height:42px;background:#78ebdb;border:3px solid #fff;box-shadow:0 4px 20px #0008;border-radius:50%;display:grid;place-items:center;color:#071521;font-size:22px}
+    @media(max-width:760px){.shell{padding:18px 12px 35px}.header{margin-bottom:23px}.route{padding:22px 18px;border-radius:20px}.columns{grid-template-columns:1fr;gap:12px}.detail{min-height:unset}.route-row{grid-template-columns:1fr 70px 1fr}.city{font-size:15px}.route .airline{margin-bottom:24px}.date{max-width:130px;text-align:right}.schedule{margin-top:24px}.map-head{padding:16px}#map{height:310px}.panel{border-radius:20px}.reminder{margin-top:12px}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto !important}}
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="header"><div class="brand"><div class="brand-mark" aria-hidden="true">✈</div><span>Family flight tracker</span></div><div class="date">Tuesday · 22 Dec 2026</div></header>
+    <div class="eyebrow">Follow the journey</div>
+    <h1>Flight W46312</h1>
+    <p class="lede">Your flight, all in one place. Aircraft location updates automatically when a live signal is available.</p>
+
+    <section class="route" aria-label="Flight details">
+      <div class="airline"><span>Wizz Air Malta · Tuesday, 22 December 2026</span><span class="flight-pill">W46312</span></div>
+      <div class="route-row"><div><div class="airport-code">MAD</div><div class="city">Madrid</div><div class="terminal">Barajas · Terminal 2</div></div><div class="trackline" aria-hidden="true"><span class="track-plane">✈</span></div><div class="destination"><div class="airport-code">MXP</div><div class="city">Milan</div><div class="terminal">Malpensa · Terminal 1</div></div></div>
+      <div class="schedule"><div><span>Scheduled departure</span><strong>09:55</strong></div><div><span>Scheduled arrival</span><strong>12:10</strong></div></div>
+    </section>
+
+    <section class="columns" aria-label="Live aircraft information">
+      <div class="panel"><div class="map-head"><div><div class="section-label">Aircraft map</div><div class="map-caption">Tracking position, if reported</div></div><button id="refresh" class="refresh" type="button">↻ Refresh</button></div><div id="map"><div class="map-loading" id="map-loading">Loading map…</div></div><div class="map-bottom">Dashed line is the approximate route, not the actual flight path.</div></div>
+      <div class="panel detail"><div><div id="status-line" class="status-line waiting"><span class="dot" aria-hidden="true"></span><span id="status-tag">Checking signal</span></div><div id="status-name" class="status-name" aria-live="polite">Looking for the aircraft</div><p id="status-desc" class="status-desc">We'll show its position as soon as reliable public radar data becomes available.</p></div><div class="numbers"><div class="metric"><small>Altitude</small><strong id="altitude">—</strong></div><div class="metric"><small>Ground speed</small><strong id="speed">—</strong></div></div><div class="updated">Last aircraft position: <b id="seen">Not yet available</b><br>Data checked: <b id="checked">Checking…</b><br>Page updates automatically about every 90 seconds.</div></div>
+    </section>
+    <aside class="reminder"><span class="icon" aria-hidden="true">ⓘ</span><span>Only actual radar positions are shown. No signal does <strong>not</strong> mean a problem with the flight. Scheduled times are not live departure or arrival confirmations.</span></aside>
+    <footer class="footer"><span>Public ADS-B coverage can be incomplete or delayed. Not official airline status.</span><span>Position source: <a href="https://adsb.fi/" target="_blank" rel="noopener">adsb.fi</a> / <a href="https://www.adsb.lol/" target="_blank" rel="noopener">adsb.lol</a> · Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span></footer>
+  </main>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const MAD = [40.4936, -3.5668];
+    const MXP = [45.6301, 8.7231];
+    const API_URL = 'https://api.github.com/repos/puemos/sshoosh/contents/docs/public/family-flight/data.json?ref=main';
+    const nowStr = date => new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Madrid',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'}).format(date);
+    let map, marker, hasFit = false;
+
+    if (window.L) {
+      map = L.map('map',{scrollWheelZoom:false,zoomControl:true}).setView([43.35,2.7],5);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap contributors',maxZoom:12}).addTo(map);
+      L.polyline([MAD,MXP],{color:'#56e0ce',weight:2,opacity:.75,dashArray:'5,11'}).addTo(map);
+      const airportIcon = L.divIcon({className:'plane-icon',html:'<div style="height:12px;width:12px;border-radius:50%;border:3px solid #fff;background:#4fcfbf;box-shadow:0 2px 6px #0007"></div>',iconSize:[12,12],iconAnchor:[6,6]});
+      L.marker(MAD,{icon:airportIcon}).bindTooltip('Madrid MAD').addTo(map);
+      L.marker(MXP,{icon:airportIcon}).bindTooltip('Milan MXP').addTo(map);
+      map.fitBounds(L.latLngBounds([MAD,MXP]).pad(.28));
+      $('map-loading').style.display='none';
+      setTimeout(()=>map.invalidateSize(),150);
+    } else {
+      $('map-loading').textContent='The map is unavailable right now. Flight details are still shown.';
+    }
+
+    function setStatus(tag, title, description, kind='waiting') {
+      $('status-line').className='status-line '+kind;
+      $('status-tag').textContent=tag;
+      $('status-name').textContent=title;
+      $('status-desc').textContent=description;
+    }
+    function drawAircraft(a) {
+      if (!map || !Number.isFinite(a.lat) || !Number.isFinite(a.lon)) return;
+      const track=Number.isFinite(a.track)?a.track:90;
+      const html='<div class="plane-disc" style="transform:rotate('+String(track-90)+'deg)">✈</div>';
+      const icon=L.divIcon({className:'plane-icon',html,iconSize:[42,42],iconAnchor:[21,21]});
+      if (marker) {marker.setLatLng([a.lat,a.lon]);marker.setIcon(icon);}
+      else marker=L.marker([a.lat,a.lon],{icon,zIndexOffset:1000}).addTo(map);
+      marker.bindPopup('W46312 · position reported');
+      if (!hasFit) {map.fitBounds(L.latLngBounds([MAD,MXP,[a.lat,a.lon]]).pad(.24));hasFit=true;}
+    }
+    function safeDate(s){ const d = new Date(s); return isNaN(d.getTime()) ? null : d; }
+    function render(data) {
+      const checked=safeDate(data.checked_at);
+      $('checked').textContent=checked?nowStr(checked)+' (Madrid time)':'Unknown';
+      const a=data.aircraft;
+      const seen=a&&safeDate(a.position_time);
+      const age=seen?Date.now()-seen.getTime():Infinity;
+      const fresh=age >= -120000 && age <= 15*60000;
+      $('seen').textContent=seen?nowStr(seen)+' (Madrid time)':'Not yet available';
+      if(a&&Number.isFinite(a.lat)&&Number.isFinite(a.lon)) {
+        $('altitude').textContent=(typeof a.altitude_ft==='number')?Math.round(a.altitude_ft).toLocaleString('en-GB')+' ft':(a.on_ground?'Ground':'—');
+        $('speed').textContent=(typeof a.ground_speed_kt==='number')?Math.round(a.ground_speed_kt*1.852).toLocaleString('en-GB')+' km/h':'—';
+        drawAircraft(a);
+      }
+      if (fresh && a) {
+        if(a.on_ground) setStatus('Radar position received','Aircraft on the ground','The aircraft is broadcasting its position. This does not confirm whether it has departed or arrived.','live');
+        else setStatus('Live radar position','Aircraft detected','Location is based on a recent aircraft signal. Its position may be delayed by a few minutes.','live');
+      } else if(a && seen) {
+        setStatus('Last known position','No recent radar signal','The map shows an older reported position, not a current location. This does not confirm landing.','waiting');
+      } else if(data.data_status==='source_error') {
+        setStatus('Update unavailable','Radar source unavailable','The live source could not be reached. The page will keep trying automatically.','offline');
+      } else {
+        setStatus('Waiting for signal','No aircraft position yet','This can happen before departure, when the aircraft is on the ground, or when radar coverage is unavailable.','waiting');
+      }
+      if(checked && Date.now()-checked.getTime()>20*60000) {
+        setStatus('Updates delayed','Latest data is old','Flight positions are temporarily not updating. The map may be out of date.','offline');
+      }
+    }
+    let inflight=false;
+    async function refresh() {
+      if(inflight) return;
+      inflight=true;
+      $('refresh').disabled=true;
+      try {
+        const response=await fetch(API_URL+'&t='+Date.now(),{headers:{'Accept':'application/vnd.github+json'},cache:'no-store'});
+        if(!response.ok) throw new Error('GitHub API status '+response.status);
+        const file=await response.json();
+        if(!file.content||file.encoding!=='base64') throw new Error('Invalid data response');
+        const payload=JSON.parse(atob(file.content.replace(/\s/g,'')));
+        if(payload.flight_number!=='W46312' || payload.flight_date!=='2026-12-22') throw new Error('Wrong flight data');
+        render(payload);
+      } catch (e) {
+        setStatus('Updates unavailable','Cannot load live data','The tracking feed cannot be read right now. The page will retry automatically.','offline');
+        $('checked').textContent='Unavailable';
+      } finally {
+        inflight=false;
+        $('refresh').disabled=false;
+      }
+    }
+    $('refresh').addEventListener('click',refresh);
+    refresh();
+    setInterval(refresh,90000);
+  </script>
+</body>
+</html>
